@@ -1,10 +1,17 @@
 export type Lang = "id" | "en";
 
+export interface ProviderError {
+  source: string;
+  reason: string;
+  hint?: string;
+}
+
 export interface UsernameHit {
   site: string;
   url: string;
-  status: "found" | "likely" | "none";
-  evidence?: string;
+  confidence: "high" | "medium" | "low";
+  category: string;
+  evidence: string;
 }
 
 export interface GitHubProfile {
@@ -25,8 +32,18 @@ export interface GitHubProfile {
 export interface UsernameResult {
   query: string;
   github: GitHubProfile | null;
+  githubError: ProviderError | null;
   hits: UsernameHit[];
+  engines: string[];
   checkedAt: string;
+}
+
+export interface HoleheHit {
+  platform: string;
+  domain: string;
+  exists: boolean;
+  recoveryHint: string | null;
+  category: string;
 }
 
 export interface GravatarResult {
@@ -52,6 +69,7 @@ export interface BreachResult {
   sources: BreachHit[];
   checkedAt: string;
   note: string;
+  error?: string;
 }
 
 export interface WhoisInfo {
@@ -63,6 +81,7 @@ export interface WhoisInfo {
   statuses: string[];
   registrantOrg: string | null;
   country: string | null;
+  source: string;
 }
 
 export interface AhmiaHit {
@@ -90,7 +109,9 @@ export interface DarkWebResult {
 export interface DomainResult {
   query: string;
   subdomains: string[];
+  subdomainSources: { source: string; count: number; error: string | null }[];
   whois: WhoisInfo | null;
+  whoisError: ProviderError | null;
   darkweb: DarkWebResult;
   checkedAt: string;
 }
@@ -98,8 +119,11 @@ export interface DomainResult {
 export interface EmailResult {
   query: string;
   gravatar: GravatarResult | null;
+  holehe: HoleheHit[];
+  holeheError: ProviderError | null;
   breaches: BreachResult;
   domain: DomainResult | null;
   githubMentions: string[];
+  githubError: ProviderError | null;
   checkedAt: string;
 }
