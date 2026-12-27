@@ -12,15 +12,17 @@ export async function POST(req: NextRequest) {
   const parsed = parseBody(usernameSchema, (body as { query?: string })?.query);
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
-  const [github, hits] = await Promise.all([
+  const [gh, probe] = await Promise.all([
     lookupGithub(parsed.value),
     probeUsername(parsed.value)
   ]);
 
   return NextResponse.json({
     query: parsed.value,
-    github,
-    hits,
+    github: gh.data,
+    githubError: gh.error,
+    hits: probe.hits,
+    engines: probe.engines,
     checkedAt: new Date().toISOString()
   });
 }
