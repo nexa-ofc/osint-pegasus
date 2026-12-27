@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { domainSchema, parseBody } from "@/lib/validators";
-import { lookupCrtSh } from "@/lib/providers/crtsh";
+import { lookupSubdomains } from "@/lib/providers/crtsh";
 import { lookupWhois } from "@/lib/providers/whois";
 import { lookupRansomwatch } from "@/lib/providers/ransomwatch";
 import { lookupAhmia } from "@/lib/providers/ahmia";
@@ -15,8 +15,8 @@ export async function POST(req: NextRequest) {
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
   const domain = parsed.value;
-  const [subdomains, whois, ransomwatch, ahmia] = await Promise.all([
-    lookupCrtSh(domain),
+  const [subResult, whois, ransomwatch, ahmia] = await Promise.all([
+    lookupSubdomains(domain),
     lookupWhois(domain),
     lookupRansomwatch(domain),
     lookupAhmia(domain)
@@ -24,8 +24,10 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({
     query: domain,
-    subdomains,
-    whois,
+    subdomains: subResult.subdomains,
+    subdomainSources: subResult.sources,
+    whois: whois.data,
+    whoisError: whois.error,
     darkweb: {
       query: domain,
       ransomwatch,
