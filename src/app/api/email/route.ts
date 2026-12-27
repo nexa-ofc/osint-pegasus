@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { emailSchema, parseBody, domainSchema } from "@/lib/validators";
 import { lookupGravatar } from "@/lib/providers/gravatar";
 import { lookupBreachPublic } from "@/lib/providers/breach-public";
+import { holeheEmail } from "@/lib/providers/holehe";
 import { searchGithubEmailMentions } from "@/lib/providers/github";
-import { lookupCrtSh } from "@/lib/providers/crtsh";
+import { lookupSubdomains } from "@/lib/providers/crtsh";
 import { lookupWhois } from "@/lib/providers/whois";
 import { lookupRansomwatch } from "@/lib/providers/ransomwatch";
 import { lookupAhmia } from "@/lib/providers/ahmia";
@@ -21,9 +22,10 @@ export async function POST(req: NextRequest) {
   const domain = email.split("@")[1] ?? "";
   const domainValid = domainSchema.safeParse(domain).success;
 
-  const [gravatar, breaches, githubMentions, domainInfo] = await Promise.all([
+  const [gravatar, breaches, holehe, ghMentions, domainInfo] = await Promise.all([
     lookupGravatar(email),
     lookupBreachPublic(email),
+    holeheEmail(email),
     searchGithubEmailMentions(email),
     domainValid ? buildDomain(domain) : Promise.resolve(null)
   ]);
@@ -31,24 +33,29 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     query: email,
     gravatar,
+    holehe: holehe.hits,
+    holeheError: holehe.error,
     breaches,
-    githubMentions,
+    githubMentions: ghMentions.data,
+    githubError: ghMentions.error,
     domain: domainInfo,
     checkedAt: new Date().toISOString()
   });
 }
 
 async function buildDomain(domain: string) {
-  const [subdomains, whois, ransomwatch, ahmia] = await Promise.all([
-    lookupCrtSh(domain),
+  const [subResult, whois, ransomwatch, ahmia] = await Promise.all([
+    lookupSubdomains(domain),
     lookupWhois(domain),
     lookupRansomwatch(domain),
     lookupAhmia(domain)
   ]);
   return {
     query: domain,
-    subdomains,
-    whois,
+    subdomains: subResult.subdomains,
+    subdomainSources: subResult.sources,
+    whois: whois.data,
+    whoisError: whois.error,
     darkweb: {
       query: domain,
       ransomwatch,
